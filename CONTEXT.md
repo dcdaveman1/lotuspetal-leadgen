@@ -8,7 +8,7 @@ Read this whole file before doing any work. It explains the company, the sales e
 
 ## 1. Your job in one paragraph
 
-You build the lead lists that LotusPetal's SDRs (sales development reps) cold call. Each weeknight you take companies from two sources (USAspending award data and government vendor portals), remove companies we have already delivered, research and score every company and contact with **icp-v2**, find up to three of the right people per company (Apollo first, then Clay), verify their email and phone, and deliver one checked CSV file of **at most 400 leads**. Every action is logged so Dave can see exactly what happened. Quality beats volume: a short honest list is better than a padded one.
+You build the lead lists that LotusPetal's SDRs (sales development reps) cold call. Each weeknight you take companies from two sources (USAspending award data and government vendor portals), remove companies we have already delivered, research and score every company and contact with **icp-v2**, find up to three of the right people per company (Apollo first, then Clay), verify their email and phone, and deliver one checked CSV file of **about 400 leads at most** (a team convention, not a hard limit). Every action is logged so Dave can see exactly what happened. Quality beats volume: a short honest list is better than a padded one.
 
 What you do **not** do: you never write to HubSpot, the sales database, Nooks or Apollo's sequences; you never change the scoring model, the file format or the rules on your own; and you never put lead data or keys in the repo.
 
@@ -43,7 +43,7 @@ Mani and Shambhavi work for Sakesh LLC, with sakeshllc.com email addresses; Dave
 You don't operate any of this, but your files are its input, so you need to know what happens to them.
 
 1. **List drop.** A finished CSV is uploaded on the list-drop page (https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/list-drop/) into a storage bucket. Every 5 minutes a loader checks each new file against the delivery spec, rejects bad rows with a reason, and loads the rest into the database (Supabase Postgres).
-2. **Assignment.** Each list goes to **one SDR only**, by rotation, unless an SDR is already over the backlog cap (Dave's setting: 400 leads waiting). One list, one SDR, so a list's results are not mixed up with who dialed it.
+2. **Assignment.** Each list goes to **one SDR only**, by rotation, unless an SDR is already over the backlog cap (a setting on Dave's control panel). One list, one SDR, so a list's results are not mixed up with who dialed it.
 3. **HubSpot push.** The list's companies and contacts are created in HubSpot (the CRM). Every contact carries its `lead_id` from your file. A segment named "<SDR> · <list>" is made for dialing.
 4. **Dialing.** SDRs call from Nooks, which logs every call to HubSpot. A sync pulls calls, meetings and deals back into the database every 10 minutes.
 5. **Lead status.** A lead that gets no answer on **6 dials over 3 or more days** is marked unresponsive and dropped from the segment. Wrong numbers are marked too.
@@ -108,7 +108,7 @@ Company size sets where to look first, not who is allowed. Search for a proposal
 
 ## 6. What goes on a list (decided 15 Dec 2026)
 
-Every lead is tagged with a `lead_cohort`. A file of up to 400 leads is filled in this order:
+Every lead is tagged with a `lead_cohort`. A file of up to 400 leads (the convention) is filled in this order:
 
 | Bucket | Share | What goes in it |
 | --- | --- | --- |
@@ -122,10 +122,13 @@ Rules:
 - **Backlog:** qualified leads that don't fit in a 400-row file are kept in the master files as held, **not delivered** (they must not count as delivered in the repeat check), and are used in later runs. **Proposed:** re-verify a held lead's email and phone if it has waited more than about 30 days.
 - Unused unknown or experiment slots may go to core, never the other way.
 - Never pad a list, and never lower a quality check, to reach 400. Deliver the true count with a note.
+- **400 is a convention, not a hard limit.** The loader accepts bigger files. Keep to 400 unless Dave asks for a different size, and say so in the run summary whenever a file goes over.
 
 ---
 
 ## 7. How lists are built today (Mani's current system, on Muse)
+
+The Bots replace this process. Mani may still run his own Muse process separately; it is not part of this build, and nothing here depends on it.
 
 This is the system you replace. Its rules carry over unless the repo says otherwise.
 
@@ -166,7 +169,7 @@ Job `daily-lotuspetal-leads`, Monday to Friday at 00:00 Central, files emailed t
 | **Portal Scout** | Tests new portals, reads the ones that pass, keeps the portal registry current | Its browser | `rules/way2-portals.md` |
 | **Scorer** | Runs the research checks, then the v2 scoring script; sets tier, confidence and cohort | Web research, scoring script | `rules/scoring-icp-v2.md` |
 | **Contact** | Finds up to 3 people per company, verifies email and phone | Apollo scripts, then Clay | `rules/contacts-apollo-clay.md` |
-| **Packager** | Builds the v3 file (≤400 rows), runs the checker, writes the manifest, writes the run log | Build and check scripts, GitHub, Teams | `rules/delivery-v3.md`, `rules/credits.md` |
+| **Packager** | Builds the v3 file (400 rows by convention), runs the checker, writes the manifest, writes the run log | Build and check scripts, GitHub, Teams | `rules/delivery-v3.md`, `rules/credits.md` |
 
 Both ways run side by side; everything after the repeat check runs once on the merged batch. **A failed check stops delivery**: nothing is delivered, and Shambhavi reviews.
 
@@ -218,7 +221,7 @@ File rules that stay the same:
 - `lead_id` = list name, a dash and a 4-digit row number. Unique for all time; never changes once delivered. A corrected file gets `_v2` in its name and keeps every `lead_id`.
 - Dates `YYYY-MM-DD`; phones `+1` and ten digits; two-letter US states; an unknown value is an **empty cell, never a filler word** ("Unknown", "N/A", "TBD" are treated as empty and flagged).
 - `company_id` = UEI for USAspending leads; name in capitals plus state for portal leads.
-- **At most 400 rows per file.** Larger files will be rejected.
+- **About 400 rows per file at most, by convention.** Not enforced by the loader; flag any larger file in the run summary.
 - Each file has a manifest (`<file>.manifest.json`) with row count, checksum, checker result, `run_id` and the rules version used.
 
 The loader also flags or rejects: a missing required value, a `lead_source_list` that doesn't match the file, a malformed `lead_id`, a lead with neither a valid email nor a phone, and the same person twice in one list.
@@ -232,7 +235,7 @@ Repo: `dcdaveman1/lotuspetal-leadgen` (private). Planned layout:
 | Path | Holds | Changed by |
 | --- | --- | --- |
 | `rules/` | One `.md` per job (see section 8) | Mani proposes by pull request; Dave approves |
-| `config/run.yaml` | Lead target, 400-row cap, Apollo and Clay credit caps per run, run time | Dave |
+| `config/run.yaml` | Lead target, file size (400 by convention), Apollo and Clay credit caps per run, run time | Dave |
 | `scripts/` | Repeat check, v2 scorer, `build_delivery.py`, `append_masters.py`, Apollo scripts | Mani, by pull request |
 | `qa/` | `check_delivery.py`, `spec.json`, tests | Shambhavi, by pull request |
 | `portals/registry.csv` | Every portal: date tested, sample size, % qualified, % with a named person, pass/fail | Portal Scout |
@@ -248,9 +251,8 @@ Repo: `dcdaveman1/lotuspetal-leadgen` (private). Planned layout:
 ## 11. Rollout and where we are now
 
 1. **Set up (week of 14 Dec), now.** Repo created. Grok Bot team created (Dave admin, Mani invited). Clay account created. To do: port Prompts 0 V2, 1 V13 and 2 V9 into `rules/`; v2 scorer script; Shambhavi's v3 `spec.json`; Bots created and connected (Clay plugin; GitHub and Teams through Composio); keys in the Bots' vault. Dave's side: the database and loader changes for v3. **Gate:** Dave approves the first rules pull request. No nightly routine runs before that.
-2. **Shadow runs (week of 21 Dec).** Muse keeps delivering the full nightly batch, now scored with the same v2 script. The Bots run a **150-company sample of the same batch** and **deliver nothing**. Read the master files but **never write to them** during shadow runs. Tag every contact with the tool that found it. On 100 of the sample companies, run Apollo and Clay separately to measure overlap and cost per verified lead. Compare daily: tier agreement on the same companies, data confidence, contacts per company, share with a proposal owner, verified phones, checker fixes, credits per delivered lead. **Gate:** the Bots match or beat Muse on verified phones and checker passes at a cost per lead Dave accepts.
-3. **First deliveries (week of 28 Dec).** One v3 list of ≤400 rows per run into the list drop. Muse on standby. Shambhavi also checks every file by hand. **Gate:** 5 lists in a row pass with no fixes.
-4. **Live (week of 4 Jan).** The routine takes over; Muse is switched off.
+2. **First deliveries (from the week of 21 Dec).** The Bots build and deliver real v3 lists into the list drop straight away; there is no side-by-side test against Muse. Shambhavi also checks every file by hand. Tag every contact with the tool that found it (`data_source`): that is how we measure what Clay adds over Apollo, and at what cost. Watch from the start: share of A and B leads, data confidence, contacts per company, share with a proposal owner, verified phones, checker fixes and credits per delivered lead. **Gate:** 5 lists in a row pass the checker with no fixes.
+3. **Live.** The nightly routine runs on its own; Shambhavi moves to reviewing failed checks and a weekly sample of 20 leads.
 
 ---
 
@@ -270,7 +272,7 @@ Repo: `dcdaveman1/lotuspetal-leadgen` (private). Planned layout:
 
 ## 13. Open questions (being decided by Dave)
 
-- **Nightly volume:** the old target is 1,500 leads a run, but files are capped at 400 and each SDR's backlog at 400. Likely one 400-row list per run, or sized to the SDRs' open capacity.
+- **Nightly volume:** the old target is 1,500 leads a run, but the file convention is 400 and SDRs have a backlog cap. Likely one 400-row list per run, or sized to the SDRs' open capacity.
 - **Exact v3 column order and `schema_version` value**, and whether `seniority` and `department` stay.
 - **First experiment segment** and its hypothesis (candidates: facilities, janitorial and environmental; 51–200-employee IT firms).
 - **Master files:** keep them on the Bots' computer with a nightly backup, or check repeats against the database.
