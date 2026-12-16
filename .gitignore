@@ -1,0 +1,19 @@
+# Lead data and personal data never go in this repo
+*.csv
+!portals/registry.csv
+*.xlsx
+*.xls
+*.parquet
+masters/
+deliveries/
+exports/
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+secrets*
+# Local clutter
+__pycache__/
+*.pyc
+.DS_Store

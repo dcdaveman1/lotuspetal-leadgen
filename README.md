@@ -1,0 +1,28 @@
+# lotuspetal-leadgen
+
+Rules, scripts and run logs for LotusPetal's lead list build: the Grok Bots that turn USAspending and government
+portal data into scored, verified lead lists for the SDRs.
+
+**Start with [CONTEXT.md](CONTEXT.md).** It explains the company, the sales engine the lists feed, icp-v2, what goes
+on a list and the guardrails. Bots read it, and the files in `rules/`, at the start of every run.
+
+| Path | Holds | Changed by |
+| --- | --- | --- |
+| `CONTEXT.md` | Background and guardrails for the Bots and for people new to the project | Dave |
+| `rules/` | One `.md` per job: way1-usaspending, way2-portals, repeat-check, scoring-icp-v2, contacts-apollo-clay, delivery-v3, credits | Mani proposes by pull request; Dave approves |
+| `config/` | `run.yaml`: lead target, 400-row cap, Apollo and Clay credit caps per run, run time | Dave |
+| `scripts/` | Repeat check, v2 scorer, build and master-file scripts, Apollo scripts | Mani, by pull request |
+| `qa/` | `check_delivery.py`, `spec.json`, tests | Shambhavi, by pull request |
+| `portals/` | `registry.csv`: every portal tested and its result | Portal Scout Bot |
+| `runs/YYYY-MM-DD/` | `summary.md`, `run.json`, `actions.jsonl` for each run | The Bots |
+| `CHANGELOG.md` | Every rule change, its date and the first list it applies to | Whoever merges |
+
+## Never in this repo
+
+Lead CSVs, master files, any personal data, API keys or webhook addresses. Run files carry counts and `lead_id`s
+only. Keys live in the Bots' vault. `.gitignore` blocks the usual file types, but it is not a substitute for care.
+
+## Changing a rule
+
+Open a pull request. Dave approves every change to `rules/`, `config/` and `CONTEXT.md`. Add a line to
+`CHANGELOG.md` with the date and the first list the change applies to.
