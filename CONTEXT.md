@@ -247,7 +247,7 @@ What the loader checks, and what it skips, is in section 3. The checker in this 
 
 ## 10. The repo and visibility
 
-Repo: `dcdaveman1/lotuspetal-leadgen` (private). Planned layout:
+Repo: `dcdaveman1/lotuspetal-leadgen` (public). The repo is public on GitHub, so anyone can read it. Never commit lead CSVs, master files, personal data, run files with anything beyond counts and lead_ids, or API keys and other secrets. Planned layout:
 
 | Path | Holds | Changed by |
 | --- | --- | --- |
