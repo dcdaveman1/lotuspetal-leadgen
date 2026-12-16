@@ -6,9 +6,13 @@ portal data into scored, verified lead lists for the SDRs.
 **Start with [CONTEXT.md](CONTEXT.md).** It explains the company, the sales engine the lists feed, icp-v2, what goes
 on a list and the guardrails. Bots read it, and the files in `rules/`, at the start of every run.
 
+Onboarding guides for the lead developer: [docs/icp-v2.md](docs/icp-v2.md) (how icp-v2 scores a lead) and
+[docs/delivery-v3.md](docs/delivery-v3.md) (the v3 delivery file, the working draft for `qa/spec.json`).
+
 | Path | Holds | Changed by |
 | --- | --- | --- |
 | `CONTEXT.md` | Background and guardrails for the Bots and for people new to the project | Marlo keeps it current, by pull request; Dave approves |
+| `docs/` | Onboarding guides: `icp-v2.md` (scoring) and `delivery-v3.md` (v3 file, working draft for `qa/spec.json`) | Mani |
 | `rules/` | One `.md` per job: way1-usaspending, way2-portals, repeat-check, scoring-icp-v2, contacts-apollo-clay, delivery-v3, credits | Mani proposes by pull request; Dave approves |
 | `config/` | `run.yaml`: lead target, about 400 rows per file (a convention, not a hard limit), Apollo and Clay credit caps per run, run time | Dave |
 | `scripts/` | Repeat check, v2 scorer, build and master-file scripts, Apollo scripts | Mani, by pull request |
