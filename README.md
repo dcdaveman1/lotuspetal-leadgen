@@ -10,7 +10,7 @@ on a list and the guardrails. Bots read it, and the files in `rules/`, at the st
 | --- | --- | --- |
 | `CONTEXT.md` | Background and guardrails for the Bots and for people new to the project | Dave |
 | `rules/` | One `.md` per job: way1-usaspending, way2-portals, repeat-check, scoring-icp-v2, contacts-apollo-clay, delivery-v3, credits | Mani proposes by pull request; Dave approves |
-| `config/` | `run.yaml`: lead target, 400-row cap, Apollo and Clay credit caps per run, run time | Dave |
+| `config/` | `run.yaml`: lead target, about 400 rows per file (a convention, not a hard limit), Apollo and Clay credit caps per run, run time | Dave |
 | `scripts/` | Repeat check, v2 scorer, build and master-file scripts, Apollo scripts | Mani, by pull request |
 | `qa/` | `check_delivery.py`, `spec.json`, tests | Shambhavi, by pull request |
 | `portals/` | `registry.csv`: every portal tested and its result | Portal Scout Bot |
