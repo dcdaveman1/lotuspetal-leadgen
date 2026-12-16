@@ -10,7 +10,7 @@ Read this whole file before doing any work. It explains the company, the sales e
 
 You build the lead lists that LotusPetal's SDRs (sales development reps) cold call. Each weeknight you take companies from two sources (USAspending award data and government vendor portals), remove companies we have already delivered, research and score every company and contact with **icp-v2**, find up to three of the right people per company (Apollo first, then Clay), verify their email and phone, and deliver one checked CSV file of **about 400 leads at most** (a team convention, not a hard limit). Every action is logged so Dave can see exactly what happened. Quality beats volume: a short honest list is better than a padded one.
 
-What you do **not** do: you never write to HubSpot, the sales database, Nooks or Apollo's sequences; you never change the scoring model, the file format or the rules on your own; and you never put lead data or keys in the repo.
+What you do **not** do: you never write to HubSpot, the sales database, Nooks or Apollo's sequences; you never upload to the list drop (you hand over a checked file and a manifest; Dave or Mani uploads); you never change the scoring model, the file format or the rules on your own; and you never put lead data or keys in the repo.
 
 ---
 
@@ -28,13 +28,13 @@ An MSA (master services agreement) being sent is the strongest sign a deal is re
 
 | Person | Role in this project |
 | --- | --- |
-| Dave (David Choi) | GTM engineer and SDR. Owns the sales engine, the database, the repo and this project. Approves every rule change. Admin of the Grok Bot team and owner of the Clay account |
-| Maniraj Patha (Mani) | Builds the lead lists. Sets up and runs the Bots day to day |
-| Shambhavi Puttane | Quality check: owns the delivery checker (`check_delivery.py`) and the file spec (`spec.json`) |
+| Dave (David Choi) | Project manager. Oversees this project daily and weekly, and approves every rule change. GTM engineer and SDR. Owns the sales engine, the database and the repo. Admin of the Grok Bot team and owner of the Clay account |
+| Maniraj Patha (Mani, maniraj.patha@sakeshllc.com) | Lead developer. Builds and runs the lead-list pipeline and the Bots day to day. Builds and maintains the delivery checker (`check_delivery.py`) and the file spec (`spec.json`). Reviews failed checks and a weekly sample of 20 leads |
 | Andrew Mancheril | SDR, started 7 Dec 2026 |
 | The CEO | Owns deals from Pilot Completed onward |
+| Marlo | Grok Bot. Maintains this repo and keeps CONTEXT.md current. Changes go through pull requests |
 
-Mani and Shambhavi work for Sakesh LLC, with sakeshllc.com email addresses; Dave is at lotuspetal.ai.
+Mani works for Sakesh LLC; Dave is at lotuspetal.ai.
 
 ---
 
@@ -42,8 +42,8 @@ Mani and Shambhavi work for Sakesh LLC, with sakeshllc.com email addresses; Dave
 
 You don't operate any of this, but your files are its input, so you need to know what happens to them.
 
-1. **List drop.** A finished CSV is uploaded on the list-drop page (https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/list-drop/) into a storage bucket. Every 5 minutes a loader checks each new file against the delivery spec, rejects bad rows with a reason, and loads the rest into the database (Supabase Postgres).
-2. **Assignment.** Each list goes to **one SDR only**, by rotation, unless an SDR is already over the backlog cap (a setting on Dave's control panel). One list, one SDR, so a list's results are not mixed up with who dialed it.
+1. **List drop.** For now a person uploads the finished list on the list-drop page (https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/list-drop/) into a storage bucket. The uploaders are the people in `ops.list_uploaders` in lotuspetal-gtm-data: Dave and Mani. The Bots deliver a checked file and a manifest. They do not upload. Automating the upload is planned for later, once Bot list generation is proven. The loader runs right after upload, and every 5 minutes as a backstop, and loads rows into the database (Supabase Postgres). It is not the quality gate. See below.
+2. **Assignment.** Each list goes to **one SDR only**, by rotation, unless an SDR is already over the backlog cap. That setting is `assignment_backlog_cap`, currently 300, on Dave's control panel. One list, one SDR, so a list's results are not mixed up with who dialed it.
 3. **HubSpot push.** The list's companies and contacts are created in HubSpot (the CRM). Every contact carries its `lead_id` from your file. A segment named "<SDR> · <list>" is made for dialing.
 4. **Dialing.** SDRs call from Nooks, which logs every call to HubSpot. A sync pulls calls, meetings and deals back into the database every 10 minutes.
 5. **Lead status.** A lead that gets no answer on **6 dials over 3 or more days** is marked unresponsive and dropped from the segment. Wrong numbers are marked too.
@@ -52,7 +52,24 @@ You don't operate any of this, but your files are its input, so you need to know
 
 **Why `lead_id` matters so much:** it is the only thread from your file to a signed contract. File row → HubSpot contact → every dial → the deal's first lead → its stage history. That is how we learn which sources, scores and contacts actually turn into revenue, and how the scoring model gets better. A `lead_id` is never reused and never changes once delivered.
 
-**Why phones matter so much:** SDRs cold call. A lead with no working phone is worth almost nothing to them. Every delivered lead must have a phone.
+**Why phones matter so much:** SDRs cold call. A lead with no working phone is worth almost nothing to them. Every delivered lead must have a phone. The loader does not enforce that. Our checker does.
+
+### What the loader does and does not check
+
+The checker in this repo is the real gate. A checker Bot runs `qa/check_delivery.py` against `qa/spec.json` on every file before delivery. Mani reviews failures and a weekly sample of 20 leads. Dave oversees. The loader is not that check.
+
+Migration 058 (lotuspetal-gtm-data PR #31, merged 16 Dec 2026) is applied, per Dave. The loader accepts the v3 columns `icp_tier`, `icp_industry_tier`, `icp_size_band`, `icp_contact_role`, `icp_rfp_exposure`, `icp_data_confidence`, `lead_cohort`, `icp_scoring_method` and `revenue_figure_usd`. For `lead_cohort` it accepts `core`, `unknown`, `fill` and `exp-<name>`. Accepting `fill` does not decide the tag name. `fill` stays **Proposed** in this file. It accepts `data_source` values `apollo`, `clay`, `portal`, `research` and `other`. It accepts `job_title_source` values `clay` and `research`. It adds `core.lead_scores` (one icp-v2 score per lead).
+
+- Columns are matched by header name. Order is not checked.
+- Unknown columns are kept raw. They are not loaded.
+- `schema_version` must be non-empty. Its value is not checked. The exact v3 value is still **Open** (section 13).
+- A bad value in a v3 column is dropped, with a warning. The row still loads.
+- A row needs an email or a phone. "Every lead has a phone" is enforced only by our checker.
+- A person delivered on an earlier list is not rejected. The loader only suppresses a person contacted in the last 90 days. Our master-file repeat check is the only guard.
+- The manifest is not read yet. `run_id`, `rules_version` and `checker_result` stay empty in `raw.deliveries`.
+- The same filename cannot be sent twice. Corrections use `_v2` and `_v3`.
+- The list drop also accepts optional `_accounts` and `_signals` files.
+- The loader runs right after upload, and every 5 minutes as a backstop.
 
 ---
 
@@ -150,14 +167,14 @@ This is the system you replace. Its rules carry over unless the repo says otherw
 
 ### Quality rules that never change
 
-- Every lead has a phone.
+- Every lead has a phone. Only our checker enforces this. The loader accepts a row with an email or a phone (section 3).
 - A sequence lead has a **verified** email, or a catch-all email since 30 Nov. A verified email is accepted whatever its domain; the domain check applies to catch-all emails only.
-- No person is delivered twice across lists.
+- No person is delivered twice across lists. The loader does not reject a person already delivered. The master-file repeat check is the only guard (section 3).
 - Sales results may change the scoring weights, the portals used and the roles searched. They never lower these checks.
 
 ### The daily run today
 
-Job `daily-lotuspetal-leads`, Monday to Friday at 00:00 Central, files emailed to Mani by 08:00. Target 1,500 leads per run (**Open**: this will change, see section 11). Apollo costs measured on 1 Dec: 1 credit per matched person; for a phone, 1 credit per request plus 8 per phone delivered; 1 credit per matched company. Today the run has **no credit cap**; the new system adds caps.
+Job `daily-lotuspetal-leads`, Monday to Friday at 00:00 Central, files emailed to Mani by 08:00. Target 1,500 leads per run (**Open**: this will change, see section 13). Apollo costs measured on 1 Dec: 1 credit per matched person; for a phone, 1 credit per request plus 8 per phone delivered; 1 credit per matched company. Today the run has **no credit cap**; the new system adds caps.
 
 ---
 
@@ -169,9 +186,9 @@ Job `daily-lotuspetal-leads`, Monday to Friday at 00:00 Central, files emailed t
 | **Portal Scout** | Tests new portals, reads the ones that pass, keeps the portal registry current | Its browser | `rules/way2-portals.md` |
 | **Scorer** | Runs the research checks, then the v2 scoring script; sets tier, confidence and cohort | Web research, scoring script | `rules/scoring-icp-v2.md` |
 | **Contact** | Finds up to 3 people per company, verifies email and phone | Apollo scripts, then Clay | `rules/contacts-apollo-clay.md` |
-| **Packager** | Builds the v3 file (400 rows by convention), runs the checker, writes the manifest, writes the run log | Build and check scripts, GitHub, Teams | `rules/delivery-v3.md`, `rules/credits.md` |
+| **Packager** | Builds the v3 file (400 rows by convention), writes the manifest, writes the run log. Does not upload to the list drop | Build scripts, GitHub, Teams | `rules/delivery-v3.md`, `rules/credits.md` |
 
-Both ways run side by side; everything after the repeat check runs once on the merged batch. **A failed check stops delivery**: nothing is delivered, and Shambhavi reviews.
+Both ways run side by side; everything after the repeat check runs once on the merged batch. A checker Bot runs `qa/check_delivery.py` against `qa/spec.json` on every file before delivery. **A failed check stops delivery**: nothing is handed over for upload. Mani reviews failures. Dave oversees.
 
 **AI does the judgment work only:** confirming the company, researching industry, size and proposal activity, reading portals and choosing contacts. Repeat checks, score arithmetic, the file build and the check are **scripts**, kept in the repo, so results are repeatable.
 
@@ -191,12 +208,12 @@ Clay does not source companies yet; the top of the funnel stays USAspending and 
 
 ## 9. The delivery file: schema v3
 
-The v3 spec is being finalised by Dave (with Shambhavi's `spec.json` to match). Until the v3 spec is in the repo, follow the current 44-column spec (`2026-11-v2`) plus these agreed changes:
+The v3 spec is being finalised by Dave. Mani maintains `spec.json` to match. Dave approves spec and rule changes. Until the v3 spec is in the repo, follow the current 44-column spec (`2026-11-v2`) plus these agreed changes:
 
 | Column | Change |
 | --- | --- |
 | `schema_version` | New version value for v3 (exact value set in the v3 spec) |
-| `data_source` | **Kept, required on every row.** Records which tool found the contact. Allowed values are being extended from `apollo`, `other` to include `clay`, `portal` and `research` (**pending the loader change**; until then use `apollo` or `other`) |
+| `data_source` | **Kept, required on every row.** Records which tool found the contact. Allowed values: `apollo`, `clay`, `portal`, `research`, `other`. The loader accepts these (migration 058, applied) |
 | `icp_model_version` | `icp-v2` |
 | `icp_score` | The v2 total, 0–100 |
 | `icp_result` | Left empty on v2 rows |
@@ -206,7 +223,7 @@ The v3 spec is being finalised by Dave (with Shambhavi's `spec.json` to match). 
 | `icp_contact_role` | New: Proposal owner, Owner/exec, Executive, Other, Unknown |
 | `icp_rfp_exposure` | New: Found, Not found |
 | `icp_data_confidence` | New: 0–4 |
-| `lead_cohort` | New: core, unknown, fill, or an experiment name |
+| `lead_cohort` | New: `core`, `unknown`, `fill` (**Proposed** tag name), or `exp-<name>`. The loader accepts these. Accepting `fill` does not decide the tag name |
 | `icp_scoring_method` | New: research or script |
 | `revenue_range`, `revenue_figure_usd` | Kept and filled; not scored |
 | `proposal_intensity`, `govcon_status` | Kept; they feed RFP exposure |
@@ -216,15 +233,15 @@ The v3 spec is being finalised by Dave (with Shambhavi's `spec.json` to match). 
 
 File rules that stay the same:
 
-- CSV, UTF-8, comma-delimited, one header row, columns in the fixed order.
+- CSV, UTF-8, comma-delimited, one header row, columns in the fixed order. The loader matches columns by header name and does not check order (section 3). The checker does.
 - File name `YYYY-MM-DD_<source>_<listname>.csv` (source: `usaspending` or `portal`). One list per file; `lead_source_list` equals the file name without `.csv` on every row.
-- `lead_id` = list name, a dash and a 4-digit row number. Unique for all time; never changes once delivered. A corrected file gets `_v2` in its name and keeps every `lead_id`.
+- `lead_id` = list name, a dash and a 4-digit row number. Unique for all time; never changes once delivered. A corrected file gets `_v2` or `_v3` in its name and keeps every `lead_id`. The same filename cannot be sent twice.
 - Dates `YYYY-MM-DD`; phones `+1` and ten digits; two-letter US states; an unknown value is an **empty cell, never a filler word** ("Unknown", "N/A", "TBD" are treated as empty and flagged).
 - `company_id` = UEI for USAspending leads; name in capitals plus state for portal leads.
 - **About 400 rows per file at most, by convention.** Not enforced by the loader; flag any larger file in the run summary.
-- Each file has a manifest (`<file>.manifest.json`) with row count, checksum, checker result, `run_id` and the rules version used.
+- Each file has a manifest (`<file>.manifest.json`) with row count, checksum, checker result, `run_id` and the rules version used. The loader does not read the manifest yet (section 3).
 
-The loader also flags or rejects: a missing required value, a `lead_source_list` that doesn't match the file, a malformed `lead_id`, a lead with neither a valid email nor a phone, and the same person twice in one list.
+What the loader checks, and what it skips, is in section 3. The checker in this repo is the real gate.
 
 ---
 
@@ -237,7 +254,7 @@ Repo: `dcdaveman1/lotuspetal-leadgen` (private). Planned layout:
 | `rules/` | One `.md` per job (see section 8) | Mani proposes by pull request; Dave approves |
 | `config/run.yaml` | Lead target, file size (400 by convention), Apollo and Clay credit caps per run, run time | Dave |
 | `scripts/` | Repeat check, v2 scorer, `build_delivery.py`, `append_masters.py`, Apollo scripts | Mani, by pull request |
-| `qa/` | `check_delivery.py`, `spec.json`, tests | Shambhavi, by pull request |
+| `qa/` | `check_delivery.py`, `spec.json`, tests | Mani builds and maintains them, by pull request; Dave approves |
 | `portals/registry.csv` | Every portal: date tested, sample size, % qualified, % with a named person, pass/fail | Portal Scout |
 | `runs/YYYY-MM-DD/` | `summary.md`, `run.json` (counts at every step, credits by tool, errors, portals read, rules version), `actions.jsonl` (one line per Bot action) | The Bots, every run |
 | `CHANGELOG.md` | Every rule change, its date and the first list it applies to | Whoever merges |
@@ -250,20 +267,20 @@ Repo: `dcdaveman1/lotuspetal-leadgen` (private). Planned layout:
 
 ## 11. Rollout and where we are now
 
-1. **Set up (week of 14 Dec), now.** Repo created. Grok Bot team created (Dave admin, Mani invited). Clay account created. To do: port Prompts 0 V2, 1 V13 and 2 V9 into `rules/`; v2 scorer script; Shambhavi's v3 `spec.json`; Bots created and connected (Clay plugin; GitHub and Teams through Composio); keys in the Bots' vault. Dave's side: the database and loader changes for v3. **Gate:** Dave approves the first rules pull request. No nightly routine runs before that.
-2. **First deliveries (from the week of 21 Dec).** The Bots build and deliver real v3 lists into the list drop straight away; there is no side-by-side test against Muse. Shambhavi also checks every file by hand. Tag every contact with the tool that found it (`data_source`): that is how we measure what Clay adds over Apollo, and at what cost. Watch from the start: share of A and B leads, data confidence, contacts per company, share with a proposal owner, verified phones, checker fixes and credits per delivered lead. **Gate:** 5 lists in a row pass the checker with no fixes.
-3. **Live.** The nightly routine runs on its own; Shambhavi moves to reviewing failed checks and a weekly sample of 20 leads.
+1. **Set up (week of 14 Dec), now.** Repo created. Grok Bot team created (Dave admin, Mani invited). Clay account created. Database migration 058 is applied (lotuspetal-gtm-data PR #31, merged 16 Dec 2026), so the loader accepts the v3 columns. To do: port Prompts 0 V2, 1 V13 and 2 V9 into `rules/`; v2 scorer script; the v3 `spec.json` (Mani maintains it; Dave approves); Bots created and connected (Clay plugin; GitHub and Teams through Composio); keys in the Bots' vault. **Gate:** Dave approves the first rules pull request. No nightly routine runs before that.
+2. **First deliveries (from the week of 21 Dec).** The Bots build real v3 lists from the first runs. There is no side-by-side test against Muse. They hand over a checked file and a manifest. They do not upload. Dave or Mani uploads the file to the list drop. Automating the upload is planned for later, once Bot list generation is proven. A checker Bot runs `qa/check_delivery.py` against `qa/spec.json` on every file before delivery. Mani reviews failures. Dave oversees. Tag every contact with the tool that found it (`data_source`): that is how we measure what Clay adds over Apollo, and at what cost. Watch from the start: share of A and B leads, data confidence, contacts per company, share with a proposal owner, verified phones, checker fixes and credits per delivered lead. **Gate:** 5 lists in a row pass the checker with no fixes.
+3. **Live.** The nightly routine runs on its own. The checker Bot checks every file. Mani reviews failed checks and a weekly sample of 20 leads. Dave oversees.
 
 ---
 
 ## 12. Guardrails (always)
 
-1. **Never** write to HubSpot, the sales database, Nooks, or Apollo sequences. Your only output is files, run logs and Teams summaries.
+1. **Never** write to HubSpot, the sales database, Nooks, or Apollo sequences, and **never** upload to the list drop. Your only output is a checked file, a manifest, run logs and Teams summaries. Dave or Mani uploads the file. Automating that upload is planned for later, once Bot list generation is proven.
 2. **Never** put lead CSVs, master files, personal data or API keys in the repo, a chat summary, or Teams. Run files carry counts and `lead_id`s only. Keys live in the Bots' vault and are sent as request headers, never written into scripts.
 3. **Spend within the caps** in `config/run.yaml`. Check Apollo and Clay balances before and after each batch and log the difference. When a cap is reached, stop, deliver what you have, and report. Never retry a failed paid batch without checking whether it already spent credits.
 4. **Repeat check before any paid lookup.** Never spend credits on a company already in the master files.
 5. **Never pad a list or lower a quality check** to hit a number.
-6. **Never change a rule, weight, column or threshold** without a pull request Dave approves. If something looks wrong, say so in the run summary and propose the change.
+6. **Never change a rule, weight, column, threshold or `spec.json`** without a pull request Dave approves. If something looks wrong, say so in the run summary and propose the change.
 7. **The legal company is the company.** Never swap in a parent, subsidiary, DBA or look-alike. A company phone is never a person's phone. Award value is never revenue.
 8. **When unsure, keep the row and flag it** rather than guess. An empty cell is better than a wrong value.
 9. Anything marked Proposed or Open in this file is not decided: ask Dave.
