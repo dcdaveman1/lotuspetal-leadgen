@@ -84,7 +84,7 @@ Read the title in this order. One row, one role.
 
 `Other` counts toward confidence, because the title is known. `Unknown` does not.
 
-An executive title with `icp_size_band` `Unknown` has no row in the points table. Do not choose 20 or 18. Ask Dave before scoring that lead.
+An executive title with `icp_size_band` `Unknown` has no row in the points table. The open choice is 20, 18, or 10. Do not choose one. Ask Dave before scoring that lead.
 
 ### RFP exposure (10)
 
@@ -276,7 +276,7 @@ Fill `job_title` and `owns_proposals` on every lead. `owns_proposals` is `yes` f
 - The tier bands are A 75–100, B 60–74, C under 60.
 - Leave `icp_result` empty. Write the tier in `icp_tier`.
 - `operational_complexity` is not a v2 check. Leave it off the file.
-- An executive with an unknown headcount has no points row. Ask Dave.
+- An executive with an unknown headcount has no points row. The open choice is 20, 18, or 10. Ask Dave.
 - A title that contains proposal, contract, contracts, bid, capture, RFP, or grants is `Proposal owner` (25), including a VP or a director of contracts.
 - The industry tier follows the NAICS prefix. "Engineering Services" on a `5413` code is Tier 2.
 - When you are unsure, keep the row and flag it. An empty cell is the honest value on a raw column. A wrong value is worse.

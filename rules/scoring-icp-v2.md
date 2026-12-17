@@ -8,7 +8,7 @@ The arithmetic is the scorer script. The same inputs always give the same score.
 
 ## OPEN (Dave)
 
-- **Executive with unknown headcount.** An executive title (CEO, president, owner, founder, COO, VP, or another C-suite title) whose title is not a proposal-owner title, at a company with no headcount, has no points row. Do not assign `Owner/exec` (20) or `Executive` (18). Do not invent a third score. Hold the lead, flag it in the run log, and leave it unscored until Dave sets the rule.
+- **Executive with unknown headcount.** An executive title (CEO, president, owner, founder, COO, VP, or another C-suite title) whose title is not a proposal-owner title, at a company with no headcount, has no points row. The open choice is 20 (`Owner/exec`), 18 (`Executive`), or 10 (the other / no-title points). Do not assign any of the three. Hold the lead, flag it in the run log, and leave it unscored until Dave sets the rule.
 
 A proposal-owner title does not hit this gap. Proposal owner is 25 points at any company size, including when headcount is unknown.
 
@@ -17,7 +17,7 @@ A proposal-owner title does not hit this gap. Proposal owner is 25 points at any
 - Confirm the exact legal company. Do not swap in a parent, a subsidiary, a DBA, or a look-alike. Note the trading name or DBA. Confirm the company is still active.
 - Verify the website and domain. The dead-domain rule is in `rules/way2-portals.md`.
 - Industry comes from the primary NAICS code, not from the NAICS on a single award, and not from the words in `industry`. Apollo org records carry `naics_codes`. Use them. A 5-digit code stays as delivered. Do not pad a code with zeros.
-- Employee count comes from a real source (Apollo org-enrich, Clay, or research). A parent-org headcount is not this company's headcount. A parent-org record blanks `employee_count` (`rules/way1-usaspending.md`).
+- Employee count comes from a real source (Apollo org enrich by domain, or research). A parent-org headcount is not this company's headcount. A parent-org record blanks `employee_count` (`rules/way1-usaspending.md`).
 - Proposal activity and GovCon: a federal award in the last 12 months, GovCon `Confirmed` or `Possible`, or proposal intensity `Medium` or `High`. Competed wins are evidence of proposal capability. Sole-source awards are not.
 - Record revenue in `revenue_range` and `revenue_figure_usd` when a real figure exists. Revenue is not scored. Award value is not revenue. A modeled estimate is labeled as a model. Do not ship it as `revenue_figure_usd`.
 
@@ -117,6 +117,6 @@ An unknown input takes the middle points in the tables above. Do not invent a NA
 
 `CONTEXT.md` names both `research` and `script` and does not say which rows take which label. Do not invent a split.
 
-Who to search for, and how many contacts, is in `rules/contacts-apollo-clay.md`. Fill `job_title` and `owns_proposals` on every lead. `owns_proposals` is `yes` for proposal, capture, bid, and contracts roles, `no` for other roles, and empty when there is no title. The score's keyword list also includes RFP and grants. Use each list for its own field.
+Who to search for, and how many contacts, is in `rules/contacts-apollo.md`. Fill `job_title` and `owns_proposals` on every lead. `owns_proposals` is `yes` for proposal, capture, bid, and contracts roles, `no` for other roles, and empty when there is no title. The score's keyword list also includes RFP and grants. Use each list for its own field.
 
 When unsure, keep the row and flag it. An empty cell is the honest value on a raw column.

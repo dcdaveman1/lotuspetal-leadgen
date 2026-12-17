@@ -10,7 +10,7 @@ The pool and the tracking file live on the Bots' computer. Do not commit them, o
 
 ## Pool
 
-The pool file is `all_companies_2021-2026.csv`: 181,444 companies that won federal awards, one row per UEI, built 18 Nov 2026.
+The pool file is `all_companies_2021-2026.csv` on the Bot's computer: 89 MB, 181,444 unique UEIs, 30 columns, built 18 Nov 2026. 99.9% of rows have a NAICS code. The totals in this file are multi-year. They are not 12-month award figures.
 
 The file is sorted by UEI. File order is UEI order. `GUR1M1373A94` is rank 5,209 in the 2025 slice.
 
@@ -18,14 +18,11 @@ The file is sorted by UEI. File order is UEI order. `GUR1M1373A94` is rank 5,209
 
 Resume strictly after UEI `GUR1M1373A94` in file order. That UEI is consumed. The next 2025 row is the one that follows it in the file.
 
-Until `processed_ueis.csv` is supplied, treat both of these as consumed, and do not reprocess them:
+`processed_ueis.csv` is on the Bot's computer and is the record (verified 17 Dec 2026). Do not commit it. It holds 34,632 unique UEIs, including 100% of the 2026 slice (17,758 UEIs) and the 2025 slice through `GUR1M1373A94` (5,209 UEIs). Skip every UEI in it. Do not reprocess them. Do not restart at the top of the file. Do not infer the resume point from a filename.
 
-- The entire 2026 slice.
-- The 2025 slice from its start through `GUR1M1373A94`, inclusive.
+After that resume point, 13,555 fresh US rows remain in 2025 (about 3 runs) and about 83,000 rows remain across 2021–2024. Pre-2021 rows still sit last. The 2027+ rows stay out of batches.
 
-Do not restart at the top of the file. Do not infer the resume point from a filename.
-
-`processed_ueis.csv` is the tracking file, on the Bots' computer, once it is supplied. One row per UEI already handled:
+One row per UEI already handled:
 
 | Column | What it holds |
 | --- | --- |
@@ -35,9 +32,7 @@ Do not restart at the top of the file. Do not infer the resume point from a file
 
 Outcomes: `delivered` means a contact from that company went out on a list; `missing` means the company yielded no delivered contact; `scored-out` means research finished and the company was not delivered; `repeat-removed` means the repeat check removed it.
 
-Until that file is supplied, the consumed slice above is the record. Write each new run's UEIs and outcomes in the run log (UEI, date, outcome). Do not start a `processed_ueis.csv` that leaves the consumed slice out.
-
-Once the file is supplied, it is the record. Skip every UEI it lists. Append each UEI this run handles, with the run date and one outcome. The supplied file has to cover the consumed slice (all of 2026, and 2025 through `GUR1M1373A94`). When it does not, stop and report the gap. Do not reprocess that slice to fill the gap.
+Append each UEI this run handles, with the run date and one outcome. If the file no longer covers the consumed slice above, stop and report the gap. Do not reprocess that slice to fill the gap.
 
 Record the resume point (the last UEI consumed) in the run log on every run.
 
@@ -58,7 +53,7 @@ With the slice above still consumed, the next rows are the rest of 2025, then 20
 1. Pick the next batch in the order above.
 2. Repeat check (`rules/repeat-check.md`) before any credits.
 3. Research and score (`rules/scoring-icp-v2.md`). Confirm the exact legal company. Do not swap in a parent, a subsidiary, a DBA, or a look-alike. Award value is not revenue. A company phone is not a person's phone.
-4. Find up to 3 contacts (`rules/contacts-apollo-clay.md`). Apollo first. Clay fills empty slots.
+4. Find up to 3 contacts with Apollo (`rules/contacts-apollo.md`). A slot Apollo does not fill stays empty. Research may still find a person Apollo did not.
 5. Build the v3 file (`rules/delivery-v3.md`). The checker must pass before handover.
 6. Append delivered rows to the master files. Append companies that yielded no delivered contact to the missing list.
 
@@ -66,7 +61,7 @@ With the slice above still consumed, the next rows are the rest of 2025, then 20
 
 `contract_awards_12mo`, `award_value_12mo`, and `primary_agency` are trailing-12-month figures. The pool totals are multi-year. Do not copy a pool total, a single award's value, or an agency list with no counts into these columns.
 
-When building a list, pull the true 12-month awards by UEI from USAspending. That pull is free. It spends no Apollo or Clay credits.
+When building a list, pull the true 12-month awards by UEI from USAspending. That pull is free. It spends no Apollo credits.
 
 Leave the three columns blank on a row until that row's 12-month figures have been computed. An empty cell is the value until then.
 

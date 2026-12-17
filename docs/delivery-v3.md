@@ -28,8 +28,8 @@ No real leads belong in this repo. The names in the format examples are formats,
 | Column | v3 |
 | --- | --- |
 | `schema_version` | New value. The exact string is **OPEN**. |
-| `data_source` | Required on every row. `apollo`, `clay`, `portal`, `research`, `other`. |
-| `job_title_source` | Also accepts `clay` and `research`. Full list below. |
+| `data_source` | Required on every row. Write `apollo`, `portal`, `research`, `other`. Migration 058 also accepts `clay`. This build does not write `clay`. |
+| `job_title_source` | Write `portal`, `apollo`, `research`, or `both`. Migration 058 also accepts `clay`. This build does not write `clay`. |
 | `icp_model_version` | `icp-v2` |
 | `icp_score` | The icp-v2 total, 0–100 |
 | `icp_result` | Leave empty |
@@ -110,7 +110,7 @@ Everywhere else, an unknown is an empty cell. In these five columns the loader k
 | `lead_source_list` | R | The base list id, same on every row | Which list delivered the row. |
 | `source_type` | R | `usaspending`, `portal`. Later: `inbound_form`, `event`, `referral`, `partner` | Kind of place the company came from. |
 | `source_name` | R | USAspending list number, such as `List 12`, or the portal's name | Which source, by name. |
-| `data_source` | R | `apollo`, `clay`, `portal`, `research`, `other` | Which tool found the contact. |
+| `data_source` | R | `apollo`, `portal`, `research`, `other` | Which path found the contact. Do not write `clay`. |
 
 ### Company
 
@@ -138,7 +138,7 @@ Everywhere else, an unknown is an empty cell. In these five columns the loader k
 | `contact_state` | Optional | Two letters | The person's state. It can differ from `company_state`. |
 | `time_zone` | Optional | IANA name from `contact_state`, such as `America/New_York` | The person's time zone. SDRs call by it. |
 | `job_title` | Fill | The title as listed | Fill on every lead. |
-| `job_title_source` | Optional | `portal`, `apollo`, `clay`, `research`, `both` | Where the title came from. `both` means the portal title and the Apollo title agree. |
+| `job_title_source` | Optional | `portal`, `apollo`, `research`, `both` | Where the title came from. `both` means the portal title and the Apollo title agree. Do not write `clay`. |
 | `seniority` | OPEN | `owner`, `c_suite`, `vp`, `director`, `manager`, `individual` | Worked out from the title. May be dropped. Keep filling it. |
 | `department` | OPEN | `executive`, `operations`, `sales`, `business_development`, `proposals`, `other` | Worked out from the title. May be dropped. Keep filling it. |
 | `linkedin_url` | Optional | Full URL | LinkedIn profile. |
@@ -258,6 +258,6 @@ The loader runs right after upload, and every 5 minutes as a backstop. The check
 | Accepts a file of any length. 400 is not a cap. | Nothing hard at 400. The run summary says when a file goes over. |
 | Does not decide the `fill` name. It currently accepts the letters `fill`. | The tag Dave confirms. Until then the name is **OPEN**. |
 
-`data_source` is required, and 058 accepts only `apollo`, `clay`, `portal`, `research`, and `other`.
+`data_source` is required. Write `apollo`, `portal`, `research`, or `other`. Migration 058 also accepts `clay`. This build does not write `clay`.
 
 The five columns that legitimately contain `Unknown`, `Not found`, or `unknown` are listed above. In every other column those words are filler. The checker rejects the filler. It does not rely on the loader to blank the cell.

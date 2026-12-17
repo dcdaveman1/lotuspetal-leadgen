@@ -13,8 +13,8 @@ Onboarding guides for the lead developer: [docs/icp-v2.md](docs/icp-v2.md) (how 
 | --- | --- | --- |
 | `CONTEXT.md` | Background and guardrails for the Bots and for people new to the project | Marlo keeps it current, by pull request; Dave approves |
 | `docs/` | Onboarding guides: `icp-v2.md` (scoring) and `delivery-v3.md` (v3 file, working draft for `qa/spec.json`) | Mani |
-| `rules/` | One `.md` per job: way1-usaspending, way2-portals, repeat-check, scoring-icp-v2, contacts-apollo-clay, delivery-v3, credits | Mani proposes by pull request; Dave approves |
-| `config/` | `run.yaml`: lead target, about 400 rows per file (a convention, not a hard limit), Apollo and Clay credit caps per run, run time | Dave |
+| `rules/` | One `.md` per job: way1-usaspending, way2-portals, repeat-check, scoring-icp-v2, contacts-apollo, delivery-v3, credits | Mani proposes on a branch and holds the pull request until he says to raise it; Dave approves |
+| `config/` | `run.yaml`: lead target, about 400 rows per file (a convention, not a hard limit), Apollo credit caps per run and per month, run time | Dave |
 | `scripts/` | Repeat check, v2 scorer, build and master-file scripts, Apollo scripts | Mani, by pull request |
 | `qa/` | `check_delivery.py`, `spec.json`, tests | Mani builds and maintains them, by pull request; Dave approves |
 | `portals/` | `registry.csv`: every portal tested and its result | Portal Scout Bot |
@@ -28,5 +28,5 @@ only. Keys live in the Bots' vault. `.gitignore` blocks the usual file types, bu
 
 ## Changing a rule
 
-Open a pull request. Dave approves every change to `rules/`, `config/` and `CONTEXT.md`. Add a line to
-`CHANGELOG.md` with the date and the first list the change applies to.
+Put the change on a branch. Do not open a pull request until Mani says to raise one. Dave approves every change to `rules/`, `config/` and `CONTEXT.md`. Add a line to
+`CHANGELOG.md` with the date and the first list the change applies to. Do not push to `main`.

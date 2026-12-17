@@ -29,11 +29,17 @@ The 10 Dec 2026 deal-pipeline file is analysis of existing deals. It is not a de
 
 These files stay on the Bots' computer. They never go in this repo.
 
+These counts are the Dec 1–2 master files, verified 17 Dec 2026. No lead list was delivered after 2 Dec 2026.
+
 | File | What it holds |
 | --- | --- |
-| `master_leads.csv` | Every delivered lead |
-| `master_contacts_index.csv` | Delivered email and phone keys |
-| `master_missing_companies.csv` | Pool companies that yielded no delivered contact |
+| `master_leads.csv` | Every delivered lead. 81,126 rows |
+| `master_contacts_index.csv` | Delivered email and phone keys. 176,246 keys: 90,961 phones and 85,285 emails |
+| `master_missing_companies.csv` | Pool companies that yielded no delivered contact. 9,927 rows |
+| `company_index_delivered.csv` | 79,068 unique delivered companies: 1,289 confirmed UEIs, 20,864 name-match candidates, 55,494 unmatched portal companies |
+| `processed_ueis.csv` | Way 1 UEIs already handled. See `rules/way1-usaspending.md` |
+
+The 1,289 confirmed UEIs are UEI matches. The 20,864 name-match candidates are not automatic matches: run the five checks below. The 55,494 unmatched portal companies are not confirmed repeats. A similar name alone is not a match.
 
 ## Company checks, in order
 
@@ -60,4 +66,4 @@ Do not deliver the same person twice across lists. Match on the contact index (e
 - Append every delivered lead to `master_leads.csv` with a dated origin tag, and append its email and phone keys to `master_contacts_index.csv`, immediately on delivery, verified or not, before reporting done.
 - Append every pool company that yielded no delivered contact to `master_missing_companies.csv`. Dedupe on the normalized name. A company leaves that list only when a later run delivers a contact for it.
 - Record backlog and held rows as held. Do not record them as delivered.
-- Way 1 records a `processed_ueis.csv` outcome for each pool UEI the run handled, once that file has been supplied (`rules/way1-usaspending.md`): `delivered`, `missing`, `scored-out`, or `repeat-removed`. Until the file is supplied, those outcomes go in the run log and the consumed-slice rule in that file still applies.
+- Way 1 appends a `processed_ueis.csv` outcome for each pool UEI the run handled (`rules/way1-usaspending.md`): `delivered`, `missing`, `scored-out`, or `repeat-removed`. The file is already on the Bot's computer.
