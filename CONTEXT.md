@@ -1,6 +1,6 @@
 # LotusPetal lead generation: context for the Grok Bots
 
-Last updated: 16 Dec 2026. Owner: David Choi (Dave).
+Last updated: 17 Dec 2026. Owner: David Choi (Dave).
 
 Read this whole file before doing any work. It explains the company, the sales engine your lead lists feed, what we learned from past deals, the scoring model (icp-v2), how lists are built today, and the new system you are part of. Where this file and a rules file in the `lotuspetal-leadgen` repo disagree, the repo's `rules/` files win. Where something is marked **Proposed** or **Open**, do not treat it as decided: ask Dave.
 
@@ -70,6 +70,8 @@ Migration 058 (lotuspetal-gtm-data PR #31, merged 16 Dec 2026) is applied, per D
 - The same filename cannot be sent twice. Corrections use `_v2` and `_v3`.
 - The list drop also accepts optional `_accounts` and `_signals` files.
 - The loader runs right after upload, and every 5 minutes as a backstop.
+
+Migration 059 (lotuspetal-gtm-data PR #32, live 16 Dec 2026) is applied. Every list contact in HubSpot gets the contact property **LP Industry** (`lp_industry`). `pipeline-maintenance` writes it from `core.companies.industry` in the lead's delivery file, title-cased, so SDRs see it in Nooks once a Nooks admin adds it to Prospect Fields. For a contact on more than one list, the newest list wins. HubSpot's standard `industry` field is left alone. A new list gets `lp_industry` within about 10 minutes of its contacts syncing to HubSpot. The 16 Dec backfill wrote 1,884 contacts; about 285 had no industry in their file. For list builders, the industry value in the delivery file is what SDRs see in Nooks, so a blank or messy value shows up that way.
 
 ---
 
