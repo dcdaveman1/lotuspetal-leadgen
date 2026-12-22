@@ -1,6 +1,6 @@
 # LotusPetal lead generation: context for the Grok Bots
 
-Last updated: 17 Dec 2026. Owner: David Choi (Dave).
+Last updated: 22 Dec 2026. Owner: David Choi (Dave).
 
 Read this whole file before doing any work. It explains the company, the sales engine your lead lists feed, what we learned from past deals, the scoring model (icp-v2), how lists are built today, and the new system you are part of. Where this file and a rules file in the `lotuspetal-leadgen` repo disagree, the repo's `rules/` files win. Where something is marked **Proposed** or **Open**, do not treat it as decided: ask Dave.
 
@@ -42,13 +42,13 @@ Mani works for Sakesh LLC; Dave is at lotuspetal.ai.
 
 You don't operate any of this, but your files are its input, so you need to know what happens to them.
 
-1. **List drop.** For now a person uploads the finished list on the list-drop page (https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/list-drop/) into a storage bucket. The uploaders are the people in `ops.list_uploaders` in lotuspetal-gtm-data: Dave and Mani. The Bots deliver a checked file and a manifest. They do not upload. Automating the upload is planned for later, once Bot list generation is proven. The loader runs right after upload, and every 5 minutes as a backstop, and loads rows into the database (Supabase Postgres). It is not the quality gate. See below.
+1. **List drop.** For now a person uploads the finished list on the list-drop page (https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/list-drop/) into a storage bucket. The uploaders are the people in `ops.list_uploaders` in lotuspetal-gtm-data: Dave and Mani. The Bots deliver a checked file and a manifest. They do not upload. Automating the upload is planned for later, once Bot list generation is proven. The loader runs right after upload, and every 5 minutes as a backstop, and loads rows into the database (Supabase Postgres). It is not the quality gate. See below. `lotuspetal-gtm-data` now supports an optional companion run manifest beside the CSV (PR #34). The live web list-drop picks that up once `list-ingest` is deployed and `upload-page/index.html` is copied to `LotusPetalAI-GTM-Hub` `list-drop/`.
 2. **Assignment.** Each list goes to **one SDR only**, by rotation, unless an SDR is already over the backlog cap. That setting is `assignment_backlog_cap`, currently 300, on Dave's control panel. One list, one SDR, so a list's results are not mixed up with who dialed it.
 3. **HubSpot push.** The list's companies and contacts are created in HubSpot (the CRM). Every contact carries its `lead_id` from your file. A segment named "<SDR> · <list>" is made for dialing.
 4. **Dialing.** SDRs call from Nooks, which logs every call to HubSpot. A sync pulls calls, meetings and deals back into the database every 10 minutes.
 5. **Lead status.** A lead that gets no answer on **6 dials over 3 or more days** is marked unresponsive and dropped from the segment. Wrong numbers are marked too.
 6. **Deals.** When an SDR logs "Meeting booked", a deal is created at Demo Scheduled in the pipeline "Outbound Sales | Demo to Contract", credited to that SDR and to the lead that booked it. Pipeline stages: Demo Scheduled, Demo No Show, Demo Completed, Pilot Scheduled, Pilot No Show, Pilot Completed, MSA Sent, Contract Signed, Closed/Not Moving Ahead.
-7. **Reporting.** Dashboards on the GTM Hub show results by SDR, by list and by pipeline stage. List performance is measured in meetings per 100 dials, and in how far deals get.
+7. **Reporting.** Dashboards on the GTM Hub show results by SDR, by list and by pipeline stage. List performance is measured in meetings per 100 dials, and in how far deals get. Migration 060 (lotuspetal-gtm-data PR #35, applied 22 Dec 2026) added dbt/BI views so those results can also break down by ICP tier and lead cohort. The GTM Hub dashboards show tier and cohort once `dashboard-api` is deployed and `dashboards/index.html` is copied to `LotusPetalAI-GTM-Hub`.
 
 **Why `lead_id` matters so much:** it is the only thread from your file to a signed contract. File row → HubSpot contact → every dial → the deal's first lead → its stage history. That is how we learn which sources, scores and contacts actually turn into revenue, and how the scoring model gets better. A `lead_id` is never reused and never changes once delivered.
 
@@ -58,20 +58,24 @@ You don't operate any of this, but your files are its input, so you need to know
 
 The checker in this repo is the real gate. A checker Bot runs `qa/check_delivery.py` against `qa/spec.json` on every file before delivery. Mani reviews failures and a weekly sample of 20 leads. Dave oversees. The loader is not that check.
 
-Migration 058 (lotuspetal-gtm-data PR #31, merged 16 Dec 2026) is applied, per Dave. The loader accepts the v3 columns `icp_tier`, `icp_industry_tier`, `icp_size_band`, `icp_contact_role`, `icp_rfp_exposure`, `icp_data_confidence`, `lead_cohort`, `icp_scoring_method` and `revenue_figure_usd`. For `lead_cohort` it accepts `core`, `unknown`, `fill` and `exp-<name>`. Accepting `fill` does not decide the tag name. `fill` stays **Proposed** in this file. It accepts `data_source` values `apollo`, `clay`, `portal`, `research` and `other`. It accepts `job_title_source` values `clay` and `research`. It adds `core.lead_scores` (one icp-v2 score per lead).
+Migration 058 (lotuspetal-gtm-data PR #31, merged 16 Dec 2026) was applied live on 22 Dec 2026. The loader accepts the v3 columns `icp_tier`, `icp_industry_tier`, `icp_size_band`, `icp_contact_role`, `icp_rfp_exposure`, `icp_data_confidence`, `lead_cohort`, `icp_scoring_method` and `revenue_figure_usd`. For `lead_cohort` it accepts `core`, `unknown`, `fill` and `exp-<name>`. Accepting `fill` does not decide the tag name. `fill` stays **Proposed** in this file. It accepts `data_source` values `apollo`, `clay`, `portal`, `research` and `other`. It accepts `job_title_source` values `clay` and `research`. It adds `core.lead_scores` (one icp-v2 score per lead). Migration 061 backfilled `core.lead_scores` for the 4 earlier `icp-v2` lists (4,769 leads).
 
 - Columns are matched by header name. Order is not checked.
 - Unknown columns are kept raw. They are not loaded.
-- `schema_version` must be non-empty. Its value is not checked. The exact v3 value is still **Open** (section 13).
-- A bad value in a v3 column is dropped, with a warning. The row still loads.
+- `schema_version` must be non-empty. Its value is not checked. The exact v3 value is still **Open** (section 13). On 22 Dec 2026 the `lotuspetal-gtm-data` repo docs were refreshed to v3 (PR #33). Those docs use `2026-12-v3`. The loader only checks that the cell is non-empty.
+- A bad value in a v3 column is dropped, with a warning. The row still loads. On 22 Dec 2026 a live mismatch was found: recent Grok Bot lists write `icp_size_band`, `icp_contact_role` and `icp_scoring_method` values that 058 does not accept, so those three columns are dropped with a warning. `icp_tier` and `lead_cohort` match. This is **Open** (section 13).
 - A row needs an email or a phone. "Every lead has a phone" is enforced only by our checker.
 - A person delivered on an earlier list is not rejected. The loader only suppresses a person contacted in the last 90 days. Our master-file repeat check is the only guard.
-- The manifest is not read yet. `run_id`, `rules_version` and `checker_result` stay empty in `raw.deliveries`.
+- Run manifests (lotuspetal-gtm-data PR #34): `upload-page/index.html` and `list-ingest` now support an optional companion `<csv file name>.manifest.json` (or `<stem>.manifest.json`) with canonical keys `run_id`, `rules_version` and `checker_result` (plus optional `row_count` and `checksum`) to populate `raw.deliveries`. CSV-only uploads still work. Live web list-drop picks this up once `list-ingest` is deployed and `upload-page/index.html` is copied to `LotusPetalAI-GTM-Hub` `list-drop/`. Until then, `run_id`, `rules_version` and `checker_result` stay empty on the live list drop.
 - The same filename cannot be sent twice. Corrections use `_v2` and `_v3`.
 - The list drop also accepts optional `_accounts` and `_signals` files.
 - The loader runs right after upload, and every 5 minutes as a backstop.
 
 Migration 059 (lotuspetal-gtm-data PR #32, live 16 Dec 2026) is applied. Every list contact in HubSpot gets the contact property **LP Industry** (`lp_industry`). `pipeline-maintenance` writes it from `core.companies.industry` in the lead's delivery file, title-cased, so SDRs see it in Nooks once a Nooks admin adds it to Prospect Fields. For a contact on more than one list, the newest list wins. HubSpot's standard `industry` field is left alone. A new list gets `lp_industry` within about 10 minutes of its contacts syncing to HubSpot. The 16 Dec backfill wrote 1,884 contacts; about 285 had no industry in their file. For list builders, the industry value in the delivery file is what SDRs see in Nooks, so a blank or messy value shows up that way.
+
+Migration 060 (lotuspetal-gtm-data PR #35, applied 22 Dec 2026) added the `dbt_runner_read` RLS policy on `core.lead_scores` and dbt/BI tier and cohort views (`analytics.latest_lead_scores`, `analytics.lead_score_performance`, `bi.score_performance`, `bi.score_daily`, plus tier and cohort on `bi.leads` and `bi.deals`). GTM Hub dashboards show tier and cohort once `dashboard-api` is deployed and `dashboards/index.html` is copied to `LotusPetalAI-GTM-Hub`.
+
+Migration 061 (lotuspetal-gtm-data PR #36, live 22 Dec 2026) is applied. `pipeline-maintenance` v13 writes **LP ICP Tier** (`lp_icp_tier`: A/B/C) and **LP Lead Cohort** (`lp_lead_cohort`: `core`/`unknown`/`fill`/`exp-<name>`) onto HubSpot contacts alongside `lp_industry`. Newest list wins. A new list gets both fields within about 10 minutes of its contacts syncing to HubSpot. The 22 Dec backfill wrote 2,022 contacts: A 55 / B 517 / C 1,450; core 556 / fill 1,016 / unknown 450. A Nooks admin must add both fields to Prospect Fields for SDRs to see them in Nooks. Migration 061 also backfilled `core.lead_scores` for the 4 earlier `icp-v2` lists (4,769 leads).
 
 ---
 
@@ -210,12 +214,12 @@ Clay does not source companies yet; the top of the funnel stays USAspending and 
 
 ## 9. The delivery file: schema v3
 
-The v3 spec is being finalised by Dave. Mani maintains `spec.json` to match. Dave approves spec and rule changes. Until the v3 spec is in the repo, follow the current 44-column spec (`2026-11-v2`) plus these agreed changes:
+The v3 spec is being finalised by Dave. Mani maintains `spec.json` to match. Dave approves spec and rule changes. Until the v3 spec is in the repo, follow the current 44-column spec (`2026-11-v2`) plus these agreed changes. On 22 Dec 2026 the `lotuspetal-gtm-data` repo docs were refreshed to delivery CSV spec v3 (PR #33). Those docs use `schema_version` `2026-12-v3`. The loader only checks that the cell is non-empty. The exact v3 value in this repo is still **Open** (section 13).
 
 | Column | Change |
 | --- | --- |
 | `schema_version` | New version value for v3 (exact value set in the v3 spec) |
-| `data_source` | **Kept, required on every row.** Records which tool found the contact. Allowed values: `apollo`, `clay`, `portal`, `research`, `other`. The loader accepts these (migration 058, applied) |
+| `data_source` | **Kept, required on every row.** Records which tool found the contact. Allowed values: `apollo`, `clay`, `portal`, `research`, `other`. The loader accepts these (migration 058, applied live 22 Dec 2026) |
 | `icp_model_version` | `icp-v2` |
 | `icp_score` | The v2 total, 0–100 |
 | `icp_result` | Left empty on v2 rows |
@@ -241,7 +245,7 @@ File rules that stay the same:
 - Dates `YYYY-MM-DD`; phones `+1` and ten digits; two-letter US states; an unknown value is an **empty cell, never a filler word** ("Unknown", "N/A", "TBD" are treated as empty and flagged).
 - `company_id` = UEI for USAspending leads; name in capitals plus state for portal leads.
 - **About 400 rows per file at most, by convention.** Not enforced by the loader; flag any larger file in the run summary.
-- Each file has a manifest (`<file>.manifest.json`) with row count, checksum, checker result, `run_id` and the rules version used. The loader does not read the manifest yet (section 3).
+- Each file has a manifest with row count, checksum, checker result, `run_id` and the rules version used. The canonical companion name is `<csv file name>.manifest.json`; `list-ingest` also accepts `<stem>.manifest.json`. Canonical keys are `run_id`, `rules_version` and `checker_result`; `row_count` and `checksum` are optional. CSV-only uploads still work. Live web list-drop picks this up once `list-ingest` is deployed and `upload-page/index.html` is copied to `LotusPetalAI-GTM-Hub` `list-drop/` (section 3).
 
 What the loader checks, and what it skips, is in section 3. The checker in this repo is the real gate.
 
@@ -269,7 +273,7 @@ Repo: `dcdaveman1/lotuspetal-leadgen` (public). The repo is public on GitHub, so
 
 ## 11. Rollout and where we are now
 
-1. **Set up (week of 14 Dec), now.** Repo created. Grok Bot team created (Dave admin, Mani invited). Clay account created. Database migration 058 is applied (lotuspetal-gtm-data PR #31, merged 16 Dec 2026), so the loader accepts the v3 columns. To do: port Prompts 0 V2, 1 V13 and 2 V9 into `rules/`; v2 scorer script; the v3 `spec.json` (Mani maintains it; Dave approves); Bots created and connected (Clay plugin; GitHub and Teams through Composio); keys in the Bots' vault. **Gate:** Dave approves the first rules pull request. No nightly routine runs before that.
+1. **Set up (week of 14 Dec), now.** Repo created. Grok Bot team created (Dave admin, Mani invited). Clay account created. Database migration 058 was applied live on 22 Dec 2026 (lotuspetal-gtm-data PR #31, merged 16 Dec 2026), so the loader accepts the v3 columns. Migration 061 backfilled `core.lead_scores` for the 4 earlier `icp-v2` lists (4,769 leads). Also live on 22 Dec 2026: migration 060 (dbt/BI tier and cohort views) and migration 061 (LP ICP Tier and LP Lead Cohort on HubSpot contacts). `lotuspetal-gtm-data` repo docs were refreshed to delivery CSV spec v3 (PR #33), and the list drop now supports optional run manifests in that repo (PR #34). Live list-drop still needs `list-ingest` deployed and `upload-page/index.html` copied to `LotusPetalAI-GTM-Hub` `list-drop/`. GTM Hub dashboards show tier and cohort once `dashboard-api` is deployed and `dashboards/index.html` is copied to `LotusPetalAI-GTM-Hub`. A Nooks admin still needs to add LP ICP Tier and LP Lead Cohort to Prospect Fields. To do: port Prompts 0 V2, 1 V13 and 2 V9 into `rules/`; v2 scorer script; the v3 `spec.json` (Mani maintains it; Dave approves); Bots created and connected (Clay plugin; GitHub and Teams through Composio); keys in the Bots' vault. **Gate:** Dave approves the first rules pull request. No nightly routine runs before that.
 2. **First deliveries (from the week of 21 Dec).** The Bots build real v3 lists from the first runs. There is no side-by-side test against Muse. They hand over a checked file and a manifest. They do not upload. Dave or Mani uploads the file to the list drop. Automating the upload is planned for later, once Bot list generation is proven. A checker Bot runs `qa/check_delivery.py` against `qa/spec.json` on every file before delivery. Mani reviews failures. Dave oversees. Tag every contact with the tool that found it (`data_source`): that is how we measure what Clay adds over Apollo, and at what cost. Watch from the start: share of A and B leads, data confidence, contacts per company, share with a proposal owner, verified phones, checker fixes and credits per delivered lead. **Gate:** 5 lists in a row pass the checker with no fixes.
 3. **Live.** The nightly routine runs on its own. The checker Bot checks every file. Mani reviews failed checks and a weekly sample of 20 leads. Dave oversees.
 
@@ -292,11 +296,12 @@ Repo: `dcdaveman1/lotuspetal-leadgen` (public). The repo is public on GitHub, so
 ## 13. Open questions (being decided by Dave)
 
 - **Nightly volume:** the old target is 1,500 leads a run, but the file convention is 400 and SDRs have a backlog cap. Likely one 400-row list per run, or sized to the SDRs' open capacity.
-- **Exact v3 column order and `schema_version` value**, and whether `seniority` and `department` stay.
+- **Exact v3 column order and `schema_version` value**, and whether `seniority` and `department` stay. The `lotuspetal-gtm-data` repo docs refreshed on 22 Dec 2026 use `2026-12-v3`; the loader only checks that the cell is non-empty. The value in this repo is still **Open**.
 - **First experiment segment** and its hypothesis (candidates: facilities, janitorial and environmental; 51–200-employee IT firms).
 - **Master files:** keep them on the Bots' computer with a nightly backup, or check repeats against the database.
 - **Credit budgets** per run and per month for Apollo and Clay.
 - Whether a Bot group chat can include more than one person from the team.
+- **Live loader mismatch, discovered 22 Dec 2026** (lotuspetal-gtm-data PR #36 / `HANDOFF.md`). **Open.** Migration 058 drops three columns from recent Grok Bot lists with a warning because the values do not match: `icp_size_band` arrives as `unknown` (058 allows `Unknown`); `icp_contact_role` arrives as `exec` / `other` / `unknown` / `proposal_owner` (058 allows `Proposal owner` / `Owner/exec` / `Executive` / `Other` / `Unknown`); `icp_scoring_method` arrives as `icp-v2-script` (058 allows `research` / `script`). `icp_tier` and `lead_cohort` match. Dave to decide whether to align Bot outputs or 058's allowed values.
 
 ---
 
